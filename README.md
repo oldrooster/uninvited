@@ -11,7 +11,7 @@ python3 -m http.server 8000
 Then open http://localhost:8000. It must be served over HTTP, not opened as a file.
 
 ## Publish
-Settings > Pages > Deploy from a branch > `main` / `(root)`. All paths are relative, so it works from a project page.
+Every push to `main` deploys to GitHub Pages through `.github/workflows/pages.yml` (Settings > Pages > Source: GitHub Actions).
 
 ## Controls
 | | |
