@@ -32,4 +32,4 @@ Progress saves automatically in the browser.
 - `js/world.js` rooms, story, hints (spoilers)
 - `js/main.js` input, interface, saves
 
-Art and music were generated with Google Gemini. Three.js is MIT licensed (`vendor/THREE-LICENSE`). Fonts are IM Fell English and Cormorant Garamond (SIL Open Font License).
+Art and music were generated with Google Gemini, sound effects with ElevenLabs. Three.js is MIT licensed (`vendor/THREE-LICENSE`). Fonts are IM Fell English and Cormorant Garamond (SIL Open Font License).

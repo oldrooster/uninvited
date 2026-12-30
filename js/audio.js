@@ -13,7 +13,7 @@ export class Audio2 {
     this.dry = C.createGain(); this.dry.connect(this.out); this.dry.connect(this.wet);
     const nb = this.nb = C.createBuffer(1, C.sampleRate * 3, C.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     try { const m = await (await fetch('assets/sfx/manifest.json')).json(); await Promise.all(m.map(async n => { try { this.files[n] = await C.decodeAudioData(await (await fetch(`assets/sfx/${n}.mp3`)).arrayBuffer()); } catch { } })); } catch { }
-    if (this._want) this.ambient(this._want);
+    this.ready = true; if (this._want) this.ambient(this._want);
   }
   setVol(k, v) { this.vol[k] = v; if (k === 'sfx' && this.out) this.out.gain.value = v; if (k === 'music' && this.track) this.track.volume = v; }
   music(name, fade = 2500) {
@@ -60,15 +60,15 @@ export class Audio2 {
   }
   creak(t, d, g) { const C = this.ctx, o = C.createOscillator(), b = C.createBiquadFilter(), a = C.createGain(); o.type = 'sawtooth'; b.type = 'bandpass'; b.frequency.value = 760; b.Q.value = 5; const f = 26 + Math.random() * 12; o.frequency.setValueAtTime(f, t); for (let i = 1; i < 9; i++) o.frequency.linearRampToValueAtTime(f * (1 + Math.random() * 1.8), t + d * i / 8); a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g * 4, t + d * .3); a.gain.linearRampToValueAtTime(0, t + d); o.connect(b).connect(a).connect(this.dry); o.start(t); o.stop(t + d); }
   ambient(list) {
-    this._want = list; if (!this.ctx) return; const C = this.ctx;
+    this._want = list; if (!this.ready) return; const C = this.ctx;
     for (const k in this.amb) if (!list.includes(k)) { const a = this.amb[k]; a.g.gain.setTargetAtTime(0, C.currentTime, .6); clearInterval(a.id); setTimeout(() => a.s?.stop(), 3500); delete this.amb[k]; }
     for (const k of list) {
       if (this.amb[k]) continue; const g = C.createGain(); g.gain.value = 0; g.connect(this.out); const a = this.amb[k] = { g };
-      const loop = (type, f, q, v) => { const s = a.s = C.createBufferSource(); s.buffer = this.files[k] || this.nb; s.loop = true; if (this.files[k]) s.connect(g); else { const b = a.b = C.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; s.connect(b).connect(g); } s.start(); g.gain.setTargetAtTime(this.files[k] ? .5 : v, C.currentTime, 1.2); };
+      const loop = (type, f, q, v) => { const s = a.s = C.createBufferSource(); s.buffer = this.files[k] || this.nb; s.loop = true; if (this.files[k]) { s.loopStart = .06; s.loopEnd = s.buffer.duration - .06; s.connect(g); } else { const b = a.b = C.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; s.connect(b).connect(g); } s.start(0, .06); g.gain.setTargetAtTime(this.files[k] ? .8 : v, C.currentTime, 1.2); };
       if (k === 'rain') loop('bandpass', 2600, .4, .11); if (k === 'rainin') loop('lowpass', 650, .4, .07);
       if (k === 'wind') { loop('bandpass', 380, 3, .1); if (a.b) { const l = C.createOscillator(), lg = C.createGain(); l.frequency.value = .09; lg.gain.value = 170; l.connect(lg).connect(a.b.frequency); l.start(); } }
       const every = (ms, f) => { a.id = setInterval(() => { if (!document.hidden) f(C.currentTime + .02); }, ms); };
-      if (k === 'fire') every(170, t => { if (Math.random() < .55) this.noise(t + Math.random() * .1, .025, 'highpass', 1500 + Math.random() * 3000, 1, .03 + Math.random() * .07); });
+      if (k === 'fire' && this.files.fire) loop(); else if (k === 'fire') every(170, t => { if (Math.random() < .55) this.noise(t + Math.random() * .1, .025, 'highpass', 1500 + Math.random() * 3000, 1, .03 + Math.random() * .07); });
       if (k === 'clock') { let i = 0; every(1000, t => this.noise(t, .03, 'bandpass', i++ % 2 ? 1500 : 1900, 9, .22)); }
       if (k === 'drip') every(2300, t => { if (Math.random() < .7) this.tone(t + Math.random(), .12, 900 + Math.random() * 500, .07, 'sine', 1900); });
     }
